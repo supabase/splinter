@@ -22,6 +22,7 @@ begin
     perform pg_catalog.set_config('splinter.public_buckets', buckets, true);
 end $$;
 
+select * from (
 (
 with foreign_keys as (
     select
@@ -2337,3 +2338,16 @@ order by
     schema_name,
     function_name,
     function_args)
+) lints
+where
+    lints.cache_key <> all(
+        array(
+            select pg_catalog.btrim(ignored)
+            from pg_catalog.unnest(
+                pg_catalog.string_to_array(
+                    coalesce(pg_catalog.current_setting('splinter.ignore', true), ''),
+                    ','
+                )
+            ) as ignored
+        )
+    )
