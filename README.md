@@ -34,6 +34,16 @@ set pgrst.db_schemas = 'public, graphql_public, ...';
 
 Without this, exposures in non-`public` schemas will not be reported.
 
+### Ignoring accepted findings with `splinter.ignore`
+
+When a finding has been reviewed and accepted, list its `cache_key` in the `splinter.ignore` setting and `splinter.sql` leaves it out. The value is a comma separated list of exact `cache_key` values. Prefixes do not match, so a renamed object or a new function overload is reported again until it is reviewed. When the setting is unset or empty, every finding is returned.
+
+```sql
+set local splinter.ignore = 'auth_users_exposed_public_profiles, no_primary_key_public_events';
+```
+
+Set it in the session or transaction that runs `splinter.sql`, as with `pgrst.db_schemas` above. To audit what is ignored, run `splinter.sql` without the setting. The individual `lint.*` views do not read it.
+
 ## Lint Interface
 
 Each lint creates a view that returns a common interface. The interface is:
