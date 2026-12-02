@@ -3,7 +3,7 @@ begin;
     set local search_path = '';
 
     -- test/fixtures.sql mirrors the pre-October-30 platform default, which
-    -- lint 0034 reports; clear it so the union stays empty on a clean schema.
+    -- lint 0036 reports; clear it so the union stays empty on a clean schema.
     alter default privileges in schema public revoke select on tables from public;
 
     select * from lint."0001_unindexed_foreign_keys"
@@ -68,6 +68,6 @@ begin;
     union all
     select * from lint."0032_authenticated_dynamic_sql_function_executable"
     union all
-    select * from lint."0034_default_privileges_expose_new_tables";
+    select * from lint."0036_default_privileges_expose_new_tables";
 
 rollback;
