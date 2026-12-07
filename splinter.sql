@@ -1731,6 +1731,7 @@ select
     jsonb_build_object(
         'schema', schema_name,
         'name', function_name,
+        'type', 'function',
         'arguments', function_args,
         'language', function_language,
         'security_definer', true
@@ -1804,6 +1805,7 @@ select
     jsonb_build_object(
         'schema', schema_name,
         'name', function_name,
+        'type', 'function',
         'arguments', function_args,
         'language', function_language,
         'security_definer', true
