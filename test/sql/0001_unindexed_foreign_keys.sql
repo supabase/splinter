@@ -42,14 +42,35 @@ begin;
 
     select * from lint."0001_unindexed_foreign_keys";
 
-    -- Confirm that an index on the correct columns but in the wrong order
-    -- does NOT resolve the issue
+    -- An index that leads with only one of the key columns does not resolve the issue
+    create index on public.bbb(bar);
+    select * from lint."0001_unindexed_foreign_keys";
 
+    -- An index on the key columns in another order resolves the issue, because the
+    -- foreign key check compares every key column with equality (issue 87)
     create index on public.bbb(bar, foo);
     select * from lint."0001_unindexed_foreign_keys";
 
-    -- When we create a multi-column index in the correct order the issue is resolved
-    create index on public.bbb(foo, bar);
+    rollback to savepoint a;
+
+    -- Partial indexes
+    create table public.aaa(
+        id int primary key
+    );
+
+    create table public.bbb(
+        id int primary key,
+        aaa_id int references public.aaa(id),
+        deleted_at timestamptz
+    );
+
+    -- A partial index with any other predicate cannot serve the foreign key check,
+    -- so the issue remains
+    create index on public.bbb(aaa_id) where deleted_at is null;
+    select * from lint."0001_unindexed_foreign_keys";
+
+    -- A partial index that only excludes null keys serves the foreign key check
+    create index on public.bbb(aaa_id) where aaa_id is not null;
     select * from lint."0001_unindexed_foreign_keys";
 
     rollback to savepoint a;
