@@ -19,4 +19,48 @@ begin;
  unused_index | Unused Index | INFO  | EXTERNAL | {PERFORMANCE} | Detects if an index has never been used and may be a candidate for removal. | Index \`some_unused_index\` on table \`public.foo\` has not been used | https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index | {"name": "foo", "type": "table", "schema": "public"} | unused_index_public_foo_some_unused_index
 (1 row)
 
+  drop index public.some_unused_index;
+  -- An index that backs an exclusion constraint is not listed
+  create table public.booking (
+    id int primary key,
+    during tsrange,
+    exclude using gist (during with &&)
+  );
+  select * from lint."0005_unused_index";
+ name | title | level | facing | categories | description | detail | remediation | metadata | cache_key 
+------+-------+-------+--------+------------+-------------+--------+-------------+----------+-----------
+(0 rows)
+
+  -- The only index that covers a foreign key is not listed, because dropping it
+  -- leaves the foreign key unindexed
+  create table public.child (
+    id int primary key,
+    foo_id int references public.foo (id),
+    deleted_at timestamptz
+  );
+  create index child_foo_id on public.child (foo_id);
+  select * from lint."0005_unused_index";
+ name | title | level | facing | categories | description | detail | remediation | metadata | cache_key 
+------+-------+-------+--------+------------+-------------+--------+-------------+----------+-----------
+(0 rows)
+
+  -- A partial index that excludes other rows does not cover the foreign key,
+  -- so it is listed
+  create index child_live_foo_id on public.child (foo_id) where deleted_at is null;
+  select * from lint."0005_unused_index";
+     name     |    title     | level |  facing  |  categories   |                                 description                                 |                                 detail                                  |                                   remediation                                    |                        metadata                        |                  cache_key                  
+--------------+--------------+-------+----------+---------------+-----------------------------------------------------------------------------+-------------------------------------------------------------------------+----------------------------------------------------------------------------------+--------------------------------------------------------+---------------------------------------------
+ unused_index | Unused Index | INFO  | EXTERNAL | {PERFORMANCE} | Detects if an index has never been used and may be a candidate for removal. | Index \`child_live_foo_id\` on table \`public.child\` has not been used | https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index | {"name": "child", "type": "table", "schema": "public"} | unused_index_public_child_child_live_foo_id
+(1 row)
+
+  -- With a second covering index, each of the two can be dropped, so both are listed
+  create index child_foo_id_not_null on public.child (foo_id) where foo_id is not null;
+  select * from lint."0005_unused_index";
+     name     |    title     | level |  facing  |  categories   |                                 description                                 |                                   detail                                    |                                   remediation                                    |                        metadata                        |                    cache_key                    
+--------------+--------------+-------+----------+---------------+-----------------------------------------------------------------------------+-----------------------------------------------------------------------------+----------------------------------------------------------------------------------+--------------------------------------------------------+-------------------------------------------------
+ unused_index | Unused Index | INFO  | EXTERNAL | {PERFORMANCE} | Detects if an index has never been used and may be a candidate for removal. | Index \`child_foo_id\` on table \`public.child\` has not been used          | https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index | {"name": "child", "type": "table", "schema": "public"} | unused_index_public_child_child_foo_id
+ unused_index | Unused Index | INFO  | EXTERNAL | {PERFORMANCE} | Detects if an index has never been used and may be a candidate for removal. | Index \`child_foo_id_not_null\` on table \`public.child\` has not been used | https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index | {"name": "child", "type": "table", "schema": "public"} | unused_index_public_child_child_foo_id_not_null
+ unused_index | Unused Index | INFO  | EXTERNAL | {PERFORMANCE} | Detects if an index has never been used and may be a candidate for removal. | Index \`child_live_foo_id\` on table \`public.child\` has not been used     | https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index | {"name": "child", "type": "table", "schema": "public"} | unused_index_public_child_child_live_foo_id
+(3 rows)
+
 rollback;
