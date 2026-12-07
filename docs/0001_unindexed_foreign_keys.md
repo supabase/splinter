@@ -52,6 +52,8 @@ create index ix_book_author_id on book(author_id);
 
 In this case we used the default B-tree index type. Be sure to choose an index type that is appropriate for the data types and use case when working with your own tables.
 
+An index covers a foreign key when its leading columns are the key columns, in any order. A partial index only counts when its predicate does nothing more than exclude null key values, for example `where author_id is not null`. An index with any other predicate, such as `where deleted_at is null`, cannot serve the check Postgres runs when a referenced row is deleted or its key is updated, so that check scans the whole table.
+
 ### Example
 
 Let's look at a practical example involving two tables: `order_item` and `customer`, where `order_item` references `customer`.

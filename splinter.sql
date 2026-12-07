@@ -51,7 +51,29 @@ index_ as (
     select
         pi.indrelid as table_oid,
         indexrelid::regclass as index_,
-        string_to_array(indkey::text, ' ')::smallint[] as col_attnums
+        string_to_array(indkey::text, ' ')::smallint[] as col_attnums,
+        -- Columns that the predicate of a partial index requires to be not null.
+        -- Empty for an index without a predicate. Null when the predicate is
+        -- anything other than `col is not null` terms joined by `and`, because
+        -- the foreign key check cannot use such an index.
+        case
+            when pi.indpred is null then '{}'::smallint[]
+            else (
+                select
+                    case
+                        when bool_and(att.attnum is not null)
+                        then array_agg(att.attnum order by att.attnum)
+                    end
+                from
+                    pg_catalog.regexp_split_to_table(
+                        pg_catalog.translate(pg_catalog.pg_get_expr(pi.indpred, pi.indrelid), '()', ''),
+                        ' AND '
+                    ) as term
+                    left join pg_catalog.pg_attribute att
+                        on att.attrelid = pi.indrelid
+                        and term = pg_catalog.quote_ident(att.attname) || ' IS NOT NULL'
+            )
+        end as not_null_attnums
     from
         pg_catalog.pg_index pi
     where
@@ -83,7 +105,11 @@ from
     foreign_keys fk
     left join index_ idx
         on fk.table_oid = idx.table_oid
-        and fk.col_attnums = idx.col_attnums[1:array_length(fk.col_attnums, 1)]
+        -- The leading index columns hold the key columns in any order: the
+        -- foreign key check compares every key column with equality.
+        and fk.col_attnums @> idx.col_attnums[1:array_length(fk.col_attnums, 1)]
+        and fk.col_attnums <@ idx.col_attnums[1:array_length(fk.col_attnums, 1)]
+        and idx.not_null_attnums <@ fk.col_attnums
     left join pg_catalog.pg_depend dep
         on idx.table_oid = dep.objid
         and dep.deptype = 'e'
