@@ -39,13 +39,14 @@ begin;
   select
     name,
     metadata->>'name' as func_name,
+    metadata->>'type' as object_type,
     metadata->>'arguments' as func_args,
     metadata->>'security_definer' as security_definer,
     cache_key
   from lint."0028_anon_security_definer_function_executable";
-                   name                    | func_name |     func_args     | security_definer |                                 cache_key                                  
--------------------------------------------+-----------+-------------------+------------------+----------------------------------------------------------------------------
- anon_security_definer_function_executable | priv_op   | target_id integer | true             | anon_security_definer_function_executable_public_priv_op_target_id integer
+                   name                    | func_name | object_type |     func_args     | security_definer |                                 cache_key                                  
+-------------------------------------------+-----------+-------------+-------------------+------------------+----------------------------------------------------------------------------
+ anon_security_definer_function_executable | priv_op   | function    | target_id integer | true             | anon_security_definer_function_executable_public_priv_op_target_id integer
 (1 row)
 
   ----------------------------------------

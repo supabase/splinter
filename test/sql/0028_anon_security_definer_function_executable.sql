@@ -38,6 +38,7 @@ begin;
   select
     name,
     metadata->>'name' as func_name,
+    metadata->>'type' as object_type,
     metadata->>'arguments' as func_args,
     metadata->>'security_definer' as security_definer,
     cache_key
