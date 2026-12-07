@@ -19,6 +19,10 @@ An index in a database is similar to an index in a book. It allows the database 
 
 Unused indexes are indexes that have not been accessed by any query execution plans. This might occur if indexes were created proactively to support potential future query patterns or if application usage patterns change after a schema migration.
 
+The lint does not list unique and primary key indexes, indexes that back an exclusion constraint, or the only index that covers a foreign key. Postgres uses a foreign key's index when a referenced row is deleted or its key is updated, and an index can show zero scans simply because that has not happened yet. Dropping it would make every such delete scan the referencing table, and lint 0001 would then report the foreign key as unindexed.
+
+The scan counts come from the cumulative statistics system. They start at zero after `pg_stat_reset()`, after a crash, and in a database restored from a dump, so give the workload time to run before acting on this lint.
+
 ### How to Resolve
 
 Before deleting an index, it's important to confirm that the index is genuinely unused and was unintentionally created:
