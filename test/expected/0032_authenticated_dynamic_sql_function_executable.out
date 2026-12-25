@@ -348,4 +348,35 @@ begin;
 (0 rows)
 
   rollback to savepoint case_system_schema;
+  savepoint case_candidate_pruning;
+  create function public.only_executed_at(p_value text) returns text
+    language plpgsql
+    as $$
+    begin
+      -- EXECUTE appears only in this comment.
+      return p_value || 'executed_at';
+    end $$;
+  create function public.unused_query(query text) returns void
+    language plpgsql
+    security definer
+    as $$
+    begin
+      execute 'select 1';
+    end $$;
+  create procedure public.exec_procedure(query text)
+    language plpgsql
+    security definer
+    as $$
+    begin
+      execute query;
+    end $$;
+  do $$
+  begin
+    if exists (
+      select 1 from lint."0032_authenticated_dynamic_sql_function_executable"
+    ) then
+      raise exception 'candidate filtering returned false positives';
+    end if;
+  end $$;
+  rollback to savepoint case_candidate_pruning;
 rollback;

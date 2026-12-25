@@ -38,6 +38,7 @@ with candidates as (
             on p.prolang = l.oid
     where
         l.lanname = 'plpgsql'
+        and p.prokind = 'f'
         and pg_catalog.has_function_privilege('authenticated', p.oid, 'EXECUTE')
         and n.nspname = any(array(select trim(unnest(string_to_array(coalesce(current_setting('pgrst.db_schemas', 't'), 'public'), ',')))))
         and n.nspname not in (
@@ -51,7 +52,7 @@ with candidates as (
                 and d.classid = 'pg_catalog.pg_proc'::pg_catalog.regclass
                 and d.deptype = 'e'
         )
-        and lower(p.prosrc) like '%execute%'
+        and regexp_replace(lower(p.prosrc), '--[^\n]*', '', 'g') ~ '\mexecute\M'
 ),
 text_params as (
     select
@@ -74,6 +75,10 @@ text_params as (
             'pg_catalog.varchar'::pg_catalog.regtype,
             'pg_catalog.text[]'::pg_catalog.regtype,
             'pg_catalog.varchar[]'::pg_catalog.regtype
+        )
+        and (
+            strpos(c.body, lower(coalesce(nullif(c.proargnames[a.ord], ''), '$' || ip.pos))) > 0
+            or strpos(c.body, '$' || ip.pos) > 0
         )
 ),
 escaped as (
